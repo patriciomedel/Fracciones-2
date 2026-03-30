@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>División de Fracciones - OVA Interactivo</title>
+    <!-- TailwindCSS por CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración de Tailwind para Paleta de Colores -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cyan: {
+                            400: '#22d3ee',
+                            900: '#164e63',
+                        },
+                        gray: {
+                            50: '#f9fafb',
+                            700: '#374151',
+                        },
+                        orange: {
+                            500: '#f97316',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons por CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Estilos Moodle-Proof y Animaciones -->
+    <style>
+        /* Aislamiento Moodle-Proof */
+        #ova-root {
+            all: initial;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+            color: #374151 !important;
+            background-color: #f9fafb !important;
+            display: block !important;
+            box-sizing: border-box !important;
+            line-height: 1.6 !important;
+        }
+        #ova-root * {
+            box-sizing: border-box !important;
+        }
+
+        /* Utilidades para Ocultar/Mostrar Secciones */
+        .seccion-contenido {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .seccion-contenido.activa {
+            display: block;
+        }
+
+        /* Animación Fade In (Aparición) */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Animación Revelación Progresiva */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Animación Pulse Ring (Naranja) */
+        .pulse-ring-container {
+            position: relative;
+            border-radius: 50%;
+        }
+        .pulse-ring.active::before {
+            content: '';
+            position: absolute;
+            top: -10px; right: -10px; bottom: -10px; left: -10px;
+            border-radius: 50%;
+            box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7);
+            animation: pulse-orange 1.5s infinite cubic-bezier(0.66, 0, 0, 1);
+            z-index: -1;
+        }
+        @keyframes pulse-orange {
+            to { box-shadow: 0 0 0 25px rgba(249, 115, 22, 0); }
+        }
+
+        /* Ecualizador Visual (Naranja) */
+        .eq-bar {
+            width: 6px;
+            height: 6px;
+            background-color: #f97316;
+            border-radius: 3px;
+            transition: height 0.1s ease;
+        }
+        .eq-container.active .eq-bar:nth-child(1) { animation: eq-anim 0.4s infinite alternate; }
+        .eq-container.active .eq-bar:nth-child(2) { animation: eq-anim 0.6s infinite alternate; }
+        .eq-container.active .eq-bar:nth-child(3) { animation: eq-anim 0.5s infinite alternate; }
+        .eq-container.active .eq-bar:nth-child(4) { animation: eq-anim 0.3s infinite alternate; }
+        .eq-container.active .eq-bar:nth-child(5) { animation: eq-anim 0.7s infinite alternate; }
+        
+        @keyframes eq-anim {
+            0% { height: 6px; }
+            100% { height: 28px; }
+        }
+
+        /* Estilos Tarjetas Interactivas */
+        .tarjeta-flip {
+            perspective: 1000px;
+            height: 200px;
+        }
+        .tarjeta-flip-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .tarjeta-flip:hover .tarjeta-flip-inner {
+            transform: rotateY(180deg);
+        }
+        .tarjeta-flip-front, .tarjeta-flip-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .tarjeta-flip-front {
+            background-color: #164e63;
+            color: white;
+        }
+        .tarjeta-flip-back {
+            background-color: #22d3ee;
+            color: #164e63;
+            transform: rotateY(180deg);
+        }
+
+        /* Scrollbar personalizada */
+        #ova-root ::-webkit-scrollbar { width: 8px; }
+        #ova-root ::-webkit-scrollbar-track { background: #f9fafb; }
+        #ova-root ::-webkit-scrollbar-thumb { background: #164e63; border-radius: 4px; }
+        
+        /* Math/Fracciones básicas estilo */
+        .fraccion { display: inline-block; text-align: center; vertical-align: middle; margin: 0 0.2rem; }
+        .fraccion > span { display: block; padding: 0.1em; }
+        .fraccion span.fdn { border-top: 2px solid #374151; }
+    </style>
+</head>
+<body>
+
+<div id="ova-root" class="min-h-screen flex flex-col">
+
+    <!-- Navbar Superior -->
+    <header class="bg-cyan-900 sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0 flex items-center gap-2">
+                    <i data-lucide="calculator" class="text-cyan-400"></i>
+                    <span class="text-white font-bold text-xl tracking-wider">MATE<span class="text-cyan-400">6</span></span>
+                </div>
+                
+                <!-- Menú Desktop -->
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <button onclick="navegar('inicio', this)" class="nav-btn bg-white text-blue-600 px-4 py-2 rounded-lg font-semibold text-sm transition-all shadow-sm">Inicio</button>
+                        <button onclick="navegar('teoria', this)" class="nav-btn text-white border border-white/30 hover:bg-white/10 px-4 py-2 rounded-lg font-semibold text-sm transition-all">Teoría</button>
+                        <button onclick="navegar('mapa', this)" class="nav-btn text-white border border-white/30 hover:bg-white/10 px-4 py-2 rounded-lg font-semibold text-sm transition-all">Mapa</button>
+                        <button onclick="navegar('evaluacion', this)" class="nav-btn text-white border border-white/30 hover:bg-white/10 px-4 py-2 rounded-lg font-semibold text-sm transition-all">Evaluación</button>
+                        <button onclick="navegar('reflexion', this)" class="nav-btn text-white border border-white/30 hover:bg-white/10 px-4 py-2 rounded-lg font-semibold text-sm transition-all">Reflexión</button>
+                    </div>
+                </div>
+
+                <!-- Botón Menú Móvil -->
+                <div class="-mr-2 flex md:hidden">
+                    <button onclick="toggleMobileMenu()" class="inline-flex items-center justify-center p-2 rounded-md text-cyan-400 hover:text-white hover:bg-cyan-800 focus:outline-none">
+                        <i data-lucide="menu"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Menú Móvil Desplegable -->
+        <div id="mobile-menu" class="hidden md:hidden bg-cyan-800 pb-3 pt-2">
+            <div class="px-2 space-y-1 sm:px-3 flex flex-col gap-2">
+                <button onclick="navegar('inicio', this); toggleMobileMenu()" class="nav-btn-mob bg-white text-blue-600 block px-3 py-2 rounded-md text-base font-medium w-full text-left">Inicio</button>
+                <button onclick="navegar('teoria', this); toggleMobileMenu()" class="nav-btn-mob text-white border border-white/30 block px-3 py-2 rounded-md text-base font-medium w-full text-left">Teoría</button>
+                <button onclick="navegar('mapa', this); toggleMobileMenu()" class="nav-btn-mob text-white border border-white/30 block px-3 py-2 rounded-md text-base font-medium w-full text-left">Mapa</button>
+                <button onclick="navegar('evaluacion', this); toggleMobileMenu()" class="nav-btn-mob text-white border border-white/30 block px-3 py-2 rounded-md text-base font-medium w-full text-left">Evaluación</button>
+                <button onclick="navegar('reflexion', this); toggleMobileMenu()" class="nav-btn-mob text-white border border-white/30 block px-3 py-2 rounded-md text-base font-medium w-full text-left">Reflexión</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal (Sidebar + Contenido) -->
+    <div class="flex-1 max-w-7xl mx-auto w-full flex flex-col md:flex-row bg-gray-50">
+        
+        <!-- Sidebar Asistente Virtual -->
+        <aside class="w-full md:w-80 bg-white border-r border-gray-200 p-6 flex flex-col items-center shadow-sm relative">
+            
+            <h2 class="text-lg font-bold text-cyan-900 mb-6 w-full border-b pb-2 flex items-center gap-2">
+                <i data-lucide="bot" class="text-cyan-400"></i> Guía IA
+            </h2>
+
+            <!-- Avatar -->
+            <div id="avatar-container" class="pulse-ring-container pulse-ring w-32 h-32 rounded-full bg-cyan-50 flex items-center justify-center border-4 border-cyan-400 shadow-lg mb-6 transition-all duration-300">
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#164e63" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                    <circle cx="12" cy="5" r="2"></circle>
+                    <path d="M12 7v4"></path>
+                    <line x1="8" y1="16" x2="8" y2="16"></line>
+                    <line x1="16" y1="16" x2="16" y2="16"></line>
+                </svg>
+            </div>
+
+            <!-- Ecualizador -->
+            <div id="audio-eq" class="eq-container flex gap-1 h-8 items-end justify-center mb-6 w-full">
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+                <div class="eq-bar"></div>
+            </div>
+
+            <!-- Selector de Voz TTS -->
+            <div class="w-full mb-4">
+                <label for="voice-select" class="block text-xs font-semibold text-gray-500 mb-1">Voz del Asistente:</label>
+                <select id="voice-select" class="w-full text-sm border-gray-300 rounded-md shadow-sm bg-gray-50 p-2 focus:ring-cyan-400 focus:border-cyan-400">
+                    <option>Cargando voces...</option>
+                </select>
+            </div>
+
+            <!-- Botonería TTS -->
+            <div class="w-full grid grid-cols-1 gap-3">
+                <button onclick="reproducir('resumen')" class="flex items-center justify-center gap-2 bg-cyan-900 hover:bg-cyan-800 text-white py-2 px-4 rounded-lg font-medium transition-colors shadow-sm">
+                    <i data-lucide="zap" class="w-4 h-4 text-cyan-400"></i> Resumen
+                </button>
+                <button onclick="reproducir('lectura')" class="flex items-center justify-center gap-2 border border-cyan-900 text-cyan-900 hover:bg-cyan-50 py-2 px-4 rounded-lg font-medium transition-colors shadow-sm">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Lectura
+                </button>
+                <button onclick="detenerAudio()" class="flex items-center justify-center gap-2 bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 py-2 px-4 rounded-lg font-medium transition-colors shadow-sm">
+                    <i data-lucide="square" class="w-4 h-4"></i> Detener
+                </button>
+            </div>
+            
+            <!-- Indicador de Estado -->
+            <div id="status-text" class="mt-4 text-xs font-medium text-gray-400 text-center w-full">
+                Sistema Listo. Selecciona una sección.
+            </div>
+        </aside>
+
+        <!-- Área de Contenido -->
+        <main class="flex-1 p-6 md:p-10 overflow-y-auto" style="height: calc(100vh - 64px);">
+            
+            <!-- SECCIÓN 1: INICIO -->
+            <section id="inicio" class="seccion-contenido activa">
+                <h1 class="text-3xl font-bold text-cyan-900 mb-6 flex items-center gap-3">
+                    <i data-lucide="compass" class="text-cyan-400 w-8 h-8"></i> Introducción a la División
+                </h1>
+                
+                <div class="reveal bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 text-gray-700 text-lg leading-relaxed text-justify" id="texto-inicio">
+                    Bienvenidos a esta unidad de aprendizaje dedicada a uno de los pilares fundamentales de las matemáticas en sexto grado: la división de fracciones. A menudo, cuando pensamos en dividir, imaginamos repartir objetos enteros en partes iguales, resultando siempre en porciones más pequeñas. Sin embargo, ¿qué sucede cuando la cantidad a repartir o la medida que utilizamos ya es una fracción de un todo? En esta unidad, exploraremos precisamente ese escenario complejo, utilizando contextos de la vida real. 
+                    <br><br>
+                    Como observamos en nuestro material de estudio central, un excelente ejemplo práctico es el cálculo de áreas físicas que se pueden cubrir con fracciones de galones de pintura. Este tipo de situaciones de medida nos exige comprender que la división matemática no siempre implica obtener un número cuantitativamente menor; al dividir un número entero o una fracción entre otra fracción propia (como un medio o tres cuartos), el resultado puede ser sorprendentemente mayor al dividendo original. 
+                    <br><br>
+                    A lo largo de este objeto virtual de aprendizaje interactivo, desmitificaremos por completo el proceso de dividir fracciones, transformándolo en una operación lógica, visual y sumamente predecible. Analizaremos cómo plantear problemas extrayendo los datos correctos, identificar con precisión matemática el dividendo y el divisor, y descubrir el profundo sentido aritmético detrás de la operación. Comprenderemos que dividir un número (ya sea natural, fraccionario o mixto) entre una fracción equivale conceptualmente a preguntarnos cuántas veces cabe esa fracción específica en la cantidad original. Este conocimiento es un puente vital y necesario hacia el álgebra pre-universitaria y otras ramas avanzadas de la matemática. Les invito a sumergirse activamente en este recorrido donde no solo memorizaremos un procedimiento mecánico, sino que construiremos un razonamiento matemático sólido y duradero.
+                </div>
+
+                <!-- Componente Interactivo: Acordeón Reveal -->
+                <div class="reveal mb-8">
+                    <h3 class="text-xl font-bold text-cyan-900 mb-4 border-b pb-2">Desglose de Conceptos Previos</h3>
+                    
+                    <div class="space-y-3">
+                        <!-- Item 1 -->
+                        <div class="border border-cyan-100 rounded-lg overflow-hidden bg-white shadow-sm">
+                            <button onclick="toggleAccordion('acc1')" class="w-full flex justify-between items-center p-4 text-left font-semibold text-cyan-900 hover:bg-cyan-50 focus:outline-none transition-colors">
+                                <span>¿Qué es el Dividendo?</span>
+                                <i data-lucide="chevron-down" class="w-5 h-5 text-cyan-400 transition-transform duration-300" id="icon-acc1"></i>
+                            </button>
+                            <div id="acc1" class="hidden px-4 pb-4 text-gray-600 bg-white">
+                                Es la cantidad total que deseamos repartir, dividir o fraccionar. En un problema de pintura, sería el área total disponible para pintar.
+                            </div>
+                        </div>
+                        <!-- Item 2 -->
+                        <div class="border border-cyan-100 rounded-lg overflow-hidden bg-white shadow-sm">
+                            <button onclick="toggleAccordion('acc2')" class="w-full flex justify-between items-center p-4 text-left font-semibold text-cyan-900 hover:bg-cyan-50 focus:outline-none transition-colors">
+                                <span>¿Qué es el Divisor?</span>
+                                <i data-lucide="chevron-down" class="w-5 h-5 text-cyan-400 transition-transform duration-300" id="icon-acc2"></i>
+                            </button>
+                            <div id="acc2" class="hidden px-4 pb-4 text-gray-600 bg-white">
+                                Es el tamaño de cada parte en la que queremos dividir el total, o la cantidad que rinde una unidad. Es el número que sufrirá el cambio al buscar su recíproco.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 2: TEORÍA -->
+            <section id="teoria" class="seccion-contenido">
+                <h1 class="text-3xl font-bold text-cyan-900 mb-6 flex items-center gap-3">
+                    <i data-lucide="book-open-check" class="text-cyan-400 w-8 h-8"></i> Fundamento Teórico
+                </h1>
+
+                <div class="reveal bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 text-gray-700 text-lg leading-relaxed text-justify" id="texto-teoria">
+                    Para dominar absoluta y correctamente la división de fracciones, es rigurosamente esencial comprender a profundidad el concepto matemático de "número recíproco". El procedimiento mecánico que aplicamos estandarizadamente para dividir fracciones se basa en una transformación algorítmica fascinante: convertir un problema de división complejo en un problema de multiplicación sencillo. 
+                    <br><br>
+                    Cuando estructuramos la división de una fracción entre otra, el dividendo (la cantidad principal que se va a dividir y que se ubica a la izquierda del signo operativo) permanece intacto, exactamente igual. La magia operativa ocurre exclusivamente con el divisor (la segunda cantidad, por la que estamos dividiendo). Al divisor le encontramos su número recíproco, lo que significa, en términos prácticos, invertir la posición espacial de su numerador y su denominador. Por ejemplo, el recíproco estricto de la fracción tres cuartos es cuatro tercios. Una vez que hemos invertido el divisor, el signo de la operación de división original se transforma en una multiplicación. 
+                    <br><br>
+                    A partir de este punto, simplemente multiplicamos siguiendo el modelo en línea recta: el numerador por el numerador para obtener la parte superior, y el denominador por el denominador para la inferior. Este poderoso principio se aplica universalmente a todos los casos expuestos en nuestro material base. Si dividimos un número natural entero entre una fracción, convertimos temporalmente el número natural en una fracción colocándole un uno como denominador imaginario, y luego procedemos multiplicando por el recíproco. Si nos encontramos lidiando con números mixtos (aquellos que combinan un entero y una fracción), el paso previo, de carácter obligatorio, es convertirlos siempre a fracciones impropias antes de intentar cualquier inversión o multiplicación. Finalmente, un aspecto crucial e innegociable del cálculo matemático es la simplificación de los resultados. Siempre debemos observar analíticamente el resultado y, si es matemáticamente posible, reducir la fracción final a su forma más simple, dividiendo ambas partes por su máximo común divisor para asegurar una respuesta óptima.
+                </div>
+
+                <!-- Imagen Integradada en la Teoría -->
+                <div class="reveal mb-10 flex justify-center">
+                    <figure class="relative group rounded-xl overflow-hidden shadow-md border-2 border-cyan-100 max-w-2xl w-full bg-white">
+                        <img src="https://cdn0.unprofesor.com/es/posts/5/7/3/division_de_fracciones_375_1200.jpg" alt="" class="w-full h-auto object-cover transform transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://via.placeholder.com/800x400?text=Imagen+no+disponible'">
+                        <figcaption class="absolute bottom-0 left-0 w-full bg-cyan-900/80 text-white text-sm py-3 px-4 text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            Representación gráfica del algoritmo para la división de fracciones
+                        </figcaption>
+                    </figure>
+                </div>
+
+                <!-- Componente Interactivo: Tarjetas Flip -->
+                <div class="reveal">
+                    <h3 class="text-xl font-bold text-cyan-900 mb-6 text-center">Casos Comunes en la División (Pasa el mouse)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        
+                        <div class="tarjeta-flip">
+                            <div class="tarjeta-flip-inner">
+                                <div class="tarjeta-flip-front flex-col gap-3">
+                                    <i data-lucide="divide-circle" class="w-10 h-10 text-cyan-400"></i>
+                                    <h4 class="font-bold text-lg">Fracción ÷ Fracción</h4>
+                                </div>
+                                <div class="tarjeta-flip-back flex-col gap-2">
+                                    <p class="font-bold">Ejemplo:</p>
+                                    <div class="text-2xl font-serif">
+                                        <div class="fraccion"><span>2</span><span class="fdn">5</span></div> &divide; 
+                                        <div class="fraccion"><span>1</span><span class="fdn">2</span></div>
+                                    </div>
+                                    <p class="text-sm mt-2 font-bold bg-white text-cyan-900 px-2 py-1 rounded">Solución: 2/5 × 2/1 = 4/5</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tarjeta-flip">
+                            <div class="tarjeta-flip-inner">
+                                <div class="tarjeta-flip-front flex-col gap-3">
+                                    <i data-lucide="square-asterisk" class="w-10 h-10 text-cyan-400"></i>
+                                    <h4 class="font-bold text-lg">Natural ÷ Fracción</h4>
+                                </div>
+                                <div class="tarjeta-flip-back flex-col gap-2">
+                                    <p class="font-bold">Ejemplo:</p>
+                                    <div class="text-2xl font-serif">
+                                        2 &divide; 
+                                        <div class="fraccion"><span>2</span><span class="fdn">3</span></div>
+                                    </div>
+                                    <p class="text-sm mt-2 font-bold bg-white text-cyan-900 px-2 py-1 rounded">Solución: 2/1 × 3/2 = 6/2 = 3</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tarjeta-flip">
+                            <div class="tarjeta-flip-inner">
+                                <div class="tarjeta-flip-front flex-col gap-3">
+                                    <i data-lucide="layers" class="w-10 h-10 text-cyan-400"></i>
+                                    <h4 class="font-bold text-lg">Números Mixtos</h4>
+                                </div>
+                                <div class="tarjeta-flip-back flex-col gap-2">
+                                    <p class="font-bold">Regla de Oro:</p>
+                                    <p class="text-sm">Convierte el número mixto a fracción impropia ANTES de invertir el divisor.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 3: MAPA -->
+            <section id="mapa" class="seccion-contenido">
+                <h1 class="text-3xl font-bold text-cyan-900 mb-6 flex items-center gap-3">
+                    <i data-lucide="network" class="text-cyan-400 w-8 h-8"></i> Estructura del Algoritmo
+                </h1>
+                
+                <div class="reveal bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 text-gray-700 text-lg leading-relaxed text-justify" id="texto-mapa">
+                    Para consolidar visual y estructuralmente el conocimiento adquirido, hemos diseñado un mapa conceptual que desglosa el algoritmo de resolución. En matemáticas, comprender el flujo de las operaciones es tan crucial como saber ejecutar los cálculos. El mapa inferior demuestra el diagrama de flujo lógico que se debe seguir ante cualquier problema que involucre la división de fracciones, sin importar las variantes que presente.
+                </div>
+
+                <!-- Componente Interactivo: Grid Conceptual -->
+                <div class="reveal bg-cyan-900 rounded-xl p-8 shadow-inner overflow-hidden relative">
+                    <!-- Deco bg -->
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-400 rounded-full opacity-10 blur-3xl translate-x-1/2 -translate-y-1/2"></div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-center relative z-10 text-center">
+                        
+                        <!-- Step 1 -->
+                        <div class="bg-white p-4 rounded-lg shadow-md border-b-4 border-cyan-400">
+                            <p class="text-xs text-gray-500 font-bold uppercase mb-1">Paso 1</p>
+                            <p class="text-cyan-900 font-bold text-xl">Dividendo</p>
+                            <p class="text-sm text-gray-600">Se mantiene igual</p>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div class="hidden md:flex justify-center">
+                            <i data-lucide="arrow-right" class="text-cyan-400 w-8 h-8"></i>
+                        </div>
+                        <div class="flex md:hidden justify-center my-2">
+                            <i data-lucide="arrow-down" class="text-cyan-400 w-8 h-8"></i>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div class="bg-white p-4 rounded-lg shadow-md border-b-4 border-orange-500">
+                            <p class="text-xs text-gray-500 font-bold uppercase mb-1">Paso 2</p>
+                            <p class="text-cyan-900 font-bold text-xl">Signo ×</p>
+                            <p class="text-sm text-gray-600">La división cambia a multiplicación</p>
+                        </div>
+
+                        <!-- Arrow -->
+                        <div class="hidden md:flex justify-center">
+                            <i data-lucide="arrow-right" class="text-cyan-400 w-8 h-8"></i>
+                        </div>
+                        <div class="flex md:hidden justify-center my-2">
+                            <i data-lucide="arrow-down" class="text-cyan-400 w-8 h-8"></i>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div class="bg-white p-4 rounded-lg shadow-md border-b-4 border-cyan-400">
+                            <p class="text-xs text-gray-500 font-bold uppercase mb-1">Paso 3</p>
+                            <p class="text-cyan-900 font-bold text-xl">Recíproco</p>
+                            <p class="text-sm text-gray-600">Invertir el divisor</p>
+                        </div>
+
+                    </div>
+
+                    <div class="mt-8 text-center">
+                        <div class="inline-block bg-cyan-800 border border-cyan-400 text-white px-6 py-3 rounded-full font-bold shadow-lg">
+                            Resultado = Numerador × Numerador / Denominador × Denominador
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECCIÓN 4: EVALUACIÓN -->
+            <section id="evaluacion" class="seccion-contenido">
+                <h1 class="text-3xl font-bold text-cyan-900 mb-6 flex items-center gap-3">
+                    <i data-lucide="check-square" class="text-cyan-400 w-8 h-8"></i> Verificación de Aprendizaje
+                </h1>
+                
+                <div class="reveal bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 text-gray-700 text-lg leading-relaxed text-justify" id="texto-evaluacion">
+                    Es momento de poner a prueba nuestra comprensión lectora y matemática del documento analizado. La siguiente evaluación interactiva consta de tres preguntas fundamentales extraídas directamente de los conceptos clave abordados sobre fracciones, números recíprocos y números mixtos. Responde mentalmente y luego verifica tu respuesta para obtener retroalimentación inmediata.
+                </div>
+
+                <!-- Quiz Interactivo -->
+                <div class="reveal space-y-6">
+                    
+                    <!-- Pregunta 1 -->
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-6 relative overflow-hidden group">
+                        <div class="absolute top-0 left-0 w-2 h-full bg-cyan-400"></div>
+                        <h3 class="font-bold text-lg text-cyan-900 mb-4">1. ¿Cuál es el recíproco matemático de la fracción 2/3?</h3>
+                        <div class="flex gap-4 mb-4">
+                            <button onclick="verificarRespuesta('q1', false, this)" class="btn-q1 flex-1 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">2/1</button>
+                            <button onclick="verificarRespuesta('q1', true, this)" class="btn-q1 flex-1 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">3/2</button>
+                            <button onclick="verificarRespuesta('q1', false, this)" class="btn-q1 flex-1 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">1/3</button>
+                        </div>
+                        <div id="feedback-q1" class="hidden p-3 rounded-lg text-sm font-semibold"></div>
+                    </div>
+
+                    <!-- Pregunta 2 -->
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-6 relative overflow-hidden group">
+                        <div class="absolute top-0 left-0 w-2 h-full bg-cyan-400"></div>
+                        <h3 class="font-bold text-lg text-cyan-900 mb-4">2. ¿Qué se debe hacer metodológicamente con el dividendo al realizar la operación?</h3>
+                        <div class="flex flex-col gap-2 mb-4">
+                            <button onclick="verificarRespuesta('q2', false, this)" class="btn-q2 text-left px-4 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">Se invierte para encontrar su recíproco.</button>
+                            <button onclick="verificarRespuesta('q2', true, this)" class="btn-q2 text-left px-4 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">Se mantiene exactamente igual sin cambios.</button>
+                            <button onclick="verificarRespuesta('q2', false, this)" class="btn-q2 text-left px-4 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">Se multiplica por el denominador del divisor.</button>
+                        </div>
+                        <div id="feedback-q2" class="hidden p-3 rounded-lg text-sm font-semibold"></div>
+                    </div>
+
+                    <!-- Pregunta 3 -->
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-6 relative overflow-hidden group">
+                        <div class="absolute top-0 left-0 w-2 h-full bg-cyan-400"></div>
+                        <h3 class="font-bold text-lg text-cyan-900 mb-4">3. Antes de dividir fracciones que incluyen números mixtos, ¿qué paso es indispensable?</h3>
+                        <div class="flex flex-col gap-2 mb-4">
+                            <button onclick="verificarRespuesta('q3', false, this)" class="btn-q3 text-left px-4 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">Simplificar cruzado los enteros.</button>
+                            <button onclick="verificarRespuesta('q3', false, this)" class="btn-q3 text-left px-4 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">Sumar los enteros a las fracciones.</button>
+                            <button onclick="verificarRespuesta('q3', true, this)" class="btn-q3 text-left px-4 bg-white border border-gray-300 rounded py-2 hover:bg-gray-100 transition">Convertir los mixtos a fracciones impropias.</button>
+                        </div>
+                        <div id="feedback-q3" class="hidden p-3 rounded-lg text-sm font-semibold"></div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- SECCIÓN 5: REFLEXIÓN -->
+            <section id="reflexion" class="seccion-contenido">
+                <h1 class="text-3xl font-bold text-cyan-900 mb-6 flex items-center gap-3">
+                    <i data-lucide="lightbulb" class="text-cyan-400 w-8 h-8"></i> Reflexión y Aplicación
+                </h1>
+                
+                <div class="reveal bg-white p-6 rounded-xl shadow-sm border border-gray-100 mb-8 text-gray-700 text-lg leading-relaxed text-justify" id="texto-reflexion">
+                    Al concluir detalladamente nuestro estudio teórico y práctico sobre la división de fracciones, es un ejercicio intelectual fundamental reflexionar sobre la verdadera utilidad trascendental de este conocimiento matemático. Más allá de simplemente aprobar una evaluación escolar de rutina o resolver mecánicamente ejercicios aislados en un cuaderno de trabajo, la capacidad cognitiva de operar rigurosamente con fracciones de manera abstracta estructura progresivamente nuestra mente para el pensamiento crítico y la resolución efectiva de problemas complejos de la vida diaria. 
+                    <br><br>
+                    En la cotidianidad de nuestras vidas, nos enfrentamos constante e inevitablemente a situaciones que requieren pensamiento fraccionario preciso: ajustar equitativamente las porciones de una receta de cocina, calcular de manera exacta el rendimiento de los materiales logísticos en una obra de construcción, o administrar adecuadamente y con proyección el tiempo y nuestros recursos financieros limitados. La división de fracciones nos enseña de forma contundente que no todo en el mundo que nos rodea se compone de números enteros, fáciles y exactos, sino que la intrincada realidad es un continuo de proporciones, partes y medidas relativas. 
+                    <br><br>
+                    Desde un punto de vista eminentemente ético y de desarrollo formativo, el estudio profundo de las matemáticas nos dota de herramientas invaluables para ser ciudadanos más analíticos, justos y racionales. Cuando aprendemos a justificar lógicamente que dividir una cantidad por un medio es estrictamente equivalente a multiplicarla por dos, no solo estamos aplicando ciegamente una regla escolar, estamos buscando activamente verdades lógicas irrefutables que no dependen de la opinión subjetiva, sino de la razón demostrable empíricamente. Además, el valiente acto de enfrentarse a problemas matemáticos desafiantes y superarlos fomenta virtudes como la resiliencia y la paciencia. Invito encarecidamente a cada estudiante a visualizar estas hermosas operaciones matemáticas no como obstáculos pedagógicos arbitrarios, sino como auténtica gimnasia mental formativa. La gran precisión que desarrollamos al simplificar un resultado aritmético a su mínima expresión es exactamente la misma precisión y aguda atención al detalle que, en el futuro cercano, nos permitirá tomar decisiones informadas, éticas y rigurosas en nuestra compleja vida profesional, ciudadana y personal.
+                </div>
+
+                <!-- Componente Interactivo: Pestañas -->
+                <div class="reveal mt-10 border rounded-xl overflow-hidden bg-white shadow-sm">
+                    <div class="flex bg-cyan-900 border-b border-cyan-800">
+                        <button onclick="cambiarTab('tab1', this)" class="tab-btn flex-1 py-3 px-4 text-white font-bold bg-cyan-700 transition-colors">En la Práctica</button>
+                        <button onclick="cambiarTab('tab2', this)" class="tab-btn flex-1 py-3 px-4 text-cyan-200 hover:text-white hover:bg-cyan-800 transition-colors">Ética Matemática</button>
+                    </div>
+                    <div class="p-6">
+                        <div id="tab1" class="tab-content block">
+                            <div class="flex items-start gap-4">
+                                <div class="bg-orange-100 p-3 rounded-full"><i data-lucide="briefcase" class="text-orange-500 w-6 h-6"></i></div>
+                                <div>
+                                    <h4 class="font-bold text-cyan-900 text-lg mb-2">Utilidad Profesional</h4>
+                                    <p class="text-gray-600">Desde la carpintería hasta la ingeniería de software, la capacidad de dividir en proporciones o fracciones permite optimizar recursos. Calcular que 3/4 de galón cubren cierta área es un problema real de eficiencia económica y material.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="tab2" class="tab-content hidden">
+                            <div class="flex items-start gap-4">
+                                <div class="bg-cyan-100 p-3 rounded-full"><i data-lucide="scale" class="text-cyan-600 w-6 h-6"></i></div>
+                                <div>
+                                    <h4 class="font-bold text-cyan-900 text-lg mb-2">Razonamiento y Verdad</h4>
+                                    <p class="text-gray-600">Las matemáticas no aceptan ambigüedades. Trabajar con fracciones nos obliga a seguir procedimientos demostrables, fomentando un pensamiento donde las afirmaciones deben estar sustentadas por la lógica, una habilidad vital en la sociedad moderna.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script>
+    // Iniciar íconos Lucide
+    lucide.createIcons();
+
+    /* =========================================
+       NAVEGACIÓN E INTERFAZ UI
+    ========================================= */
+    function navegar(seccionId, btnElement) {
+        // 1. Ocultar todas las secciones
+        document.querySelectorAll('.seccion-contenido').forEach(el => {
+            el.classList.remove('activa');
+        });
+        
+        // 2. Mostrar la sección seleccionada
+        document.getElementById(seccionId).classList.add('activa');
+        
+        // 3. Resetear estilos de todos los botones (Desktop y Móvil)
+        document.querySelectorAll('.nav-btn, .nav-btn-mob').forEach(btn => {
+            // Estilo inactivo
+            btn.className = btn.className.replace('bg-white text-blue-600', 'text-white border border-white/30 hover:bg-white/10');
+        });
+        
+        // 4. Aplicar estilo activo al botón presionado y a su homólogo
+        // (Buscamos los botones que tengan el mismo onclick u origen)
+        let btnsToActivate = document.querySelectorAll(`button[onclick*="navegar('${seccionId}'"]`);
+        btnsToActivate.forEach(btn => {
+            btn.className = btn.className.replace('text-white border border-white/30 hover:bg-white/10', 'bg-white text-blue-600 border-none');
+        });
+
+        // 5. Trigger animaciones reveal
+        setTimeout(activarReveals, 100);
+        
+        // Detener audio al cambiar de sección
+        detenerAudio();
+    }
+
+    function toggleMobileMenu() {
+        const menu = document.getElementById('mobile-menu');
+        menu.classList.toggle('hidden');
+    }
+
+    // Efecto de Revelación Progresiva (Intersection Observer)
+    function activarReveals() {
+        const reveals = document.querySelectorAll('.seccion-contenido.activa .reveal');
+        reveals.forEach((el, index) => {
+            setTimeout(() => {
+                el.classList.add('active');
+            }, index * 150); // Stagger effect
+        });
+    }
+
+    // Inicializar reveals en la primera carga
+    window.onload = activarReveals;
+
+    // Lógica Acordeón
+    function toggleAccordion(id) {
+        const content = document.getElementById(id);
+        const icon = document.getElementById('icon-' + id);
+        if(content.classList.contains('hidden')) {
+            content.classList.remove('hidden');
+            icon.style.transform = 'rotate(180deg)';
+        } else {
+            content.classList.add('hidden');
+            icon.style.transform = 'rotate(0deg)';
+        }
+    }
+
+    // Lógica Tabs
+    function cambiarTab(tabId, btnContext) {
+        // Ocultar contenidos
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('block'));
+        // Quitar active a botones
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('bg-cyan-700', 'text-white');
+            btn.classList.add('text-cyan-200');
+        });
+        // Activar el seleccionado
+        document.getElementById(tabId).classList.remove('hidden');
+        document.getElementById(tabId).classList.add('block');
+        btnContext.classList.remove('text-cyan-200');
+        btnContext.classList.add('bg-cyan-700', 'text-white');
+    }
+
+    // Lógica Quiz
+    function verificarRespuesta(grupo, esCorrecta, btn) {
+        // Deshabilitar botones de ese grupo
+        const botones = document.querySelectorAll('.btn-' + grupo);
+        botones.forEach(b => {
+            b.disabled = true;
+            b.classList.remove('hover:bg-gray-100');
+            b.style.opacity = '0.6';
+        });
+        
+        const feedbackBox = document.getElementById('feedback-' + grupo);
+        feedbackBox.classList.remove('hidden');
+
+        if(esCorrecta) {
+            btn.style.backgroundColor = '#dcfce7'; // verde claro
+            btn.style.borderColor = '#22c55e';
+            btn.style.opacity = '1';
+            feedbackBox.innerHTML = '<i data-lucide="check-circle" class="inline w-4 h-4 mr-1"></i> ¡Correcto! Excelente análisis.';
+            feedbackBox.classList.add('bg-green-100', 'text-green-800');
+        } else {
+            btn.style.backgroundColor = '#fee2e2'; // rojo claro
+            btn.style.borderColor = '#ef4444';
+            btn.style.opacity = '1';
+            feedbackBox.innerHTML = '<i data-lucide="x-circle" class="inline w-4 h-4 mr-1"></i> Incorrecto. Revisa la teoría sobre recíprocos y reglas de división.';
+            feedbackBox.classList.add('bg-red-100', 'text-red-800');
+        }
+        lucide.createIcons();
+    }
+
+
+    /* =========================================
+       MOTOR TTS AVANZADO
+    ========================================= */
+    const synth = window.speechSynthesis;
+    let vocesFiltradas = [];
+    const selectorVoz = document.getElementById('voice-select');
+    const avatarRing = document.querySelector('.pulse-ring');
+    const eqContainer = document.getElementById('audio-eq');
+    const statusText = document.getElementById('status-text');
+    let monitorInterval;
+
+    // Resúmenes por sección
+    const resumenes = {
+        'inicio': 'Resumen: Introducción a la división de fracciones. Aprenderemos que dividir no siempre da un número menor y cómo esto se aplica en cálculos de áreas reales, sentando las bases del razonamiento lógico.',
+        'teoria': 'Resumen: Para dividir fracciones, debes encontrar el recíproco del divisor invirtiendo sus números, y luego multiplicar en línea recta. Recuerda siempre convertir números mixtos a fracciones impropias y simplificar el resultado final.',
+        'mapa': 'Resumen: El algoritmo consiste en tres pasos: Mantener el dividendo intacto, cambiar el signo de división a multiplicación, y finalmente, invertir la fracción del divisor para obtener su recíproco y ejecutar el cálculo.',
+        'evaluacion': 'Resumen: Sección de evaluación para comprobar que dominamos el uso del recíproco, la regla fundamental de invertir el divisor y el tratamiento previo que exigen los números mixtos antes de operar.',
+        'reflexion': 'Resumen: La división de fracciones estructura la mente para el pensamiento crítico y la resolución de problemas cotidianos reales. Fomenta un razonamiento exacto, lógico y ético que trasciende el ámbito escolar.'
+    };
+
+    function poblarVoces() {
+        let voces = synth.getVoices();
+        if (voces.length === 0) return;
+
+        // Filtrar voces en español
+        vocesFiltradas = voces.filter(voz => voz.lang.startsWith('es'));
+
+        // Ordenar: Prioridad a las voces de Google
+        vocesFiltradas.sort((a, b) => {
+            let isGoogleA = a.name.includes('Google');
+            let isGoogleB = b.name.includes('Google');
+            if (isGoogleA && !isGoogleB) return -1;
+            if (!isGoogleA && isGoogleB) return 1;
+            return 0;
+        });
+
+        // Limitar a las 2 primeras opciones
+        vocesFiltradas = vocesFiltradas.slice(0, 2);
+
+        // Limpiar selector
+        selectorVoz.innerHTML = '';
+        
+        if(vocesFiltradas.length === 0) {
+            selectorVoz.innerHTML = '<option>No hay voces en español disponibles.</option>';
+            return;
+        }
+
+        vocesFiltradas.forEach((voz, i) => {
+            const option = document.createElement('option');
+            option.textContent = `${voz.name} (${voz.lang})`;
+            option.value = i;
+            selectorVoz.appendChild(option);
+        });
+    }
+
+    // Algunos navegadores cargan las voces de forma asíncrona
+    poblarVoces();
+    if (synth.onvoiceschanged !== undefined) {
+        synth.onvoiceschanged = poblarVoces;
+    }
+
+    // Función principal para reproducir texto
+    function reproducir(tipo) {
+        detenerAudio(); // Detener cualquier reproducción actual
+
+        // Obtener la sección activa
+        const seccionActiva = document.querySelector('.seccion-contenido.activa').id;
+        let textoParaLeer = "";
+
+        if (tipo === 'resumen') {
+            textoParaLeer = resumenes[seccionActiva];
+            statusText.innerText = "Narrando: Resumen...";
+        } else if (tipo === 'lectura') {
+            // Obtener el texto del contenedor con el ID `texto-seccion`
+            const parrafo = document.getElementById('texto-' + seccionActiva);
+            if(parrafo) {
+                textoParaLeer = parrafo.innerText || parrafo.textContent;
+            } else {
+                textoParaLeer = "No hay texto principal para leer en esta sección.";
+            }
+            statusText.innerText = "Narrando: Lectura Completa...";
+        }
+
+        if (!textoParaLeer || textoParaLeer.trim() === "") return;
+
+        const utterance = new SpeechSynthesisUtterance(textoParaLeer);
+        
+        // Asignar Voz
+        const vozSeleccionadaIndex = selectorVoz.value;
+        if(vocesFiltradas[vozSeleccionadaIndex]) {
+            const voz = vocesFiltradas[vozSeleccionadaIndex];
+            utterance.voice = voz;
+            
+            // Condición de velocidad: si es Google US (es-US), velocidad 1.2
+            if (voz.lang === 'es-US' && voz.name.includes('Google')) {
+                utterance.rate = 1.2;
+            } else {
+                utterance.rate = 1.0;
+            }
+        }
+
+        // Eventos del Utterance para animaciones
+        utterance.onstart = () => {
+            iniciarAnimacionesAudio();
+        };
+
+        utterance.onend = () => {
+            detenerAnimacionesAudio();
+            statusText.innerText = "Narración finalizada.";
+        };
+
+        utterance.onerror = (e) => {
+            console.error("Error TTS:", e);
+            detenerAnimacionesAudio();
+            statusText.innerText = "Error en reproducción de voz.";
+        };
+
+        synth.speak(utterance);
+        
+        // Fallback de monitoreo por si onstart/onend fallan en algunos navegadores
+        clearInterval(monitorInterval);
+        monitorInterval = setInterval(() => {
+            if(!synth.speaking) {
+                detenerAnimacionesAudio();
+                clearInterval(monitorInterval);
+            }
+        }, 500);
+    }
+
+    function detenerAudio() {
+        if (synth.speaking) {
+            synth.cancel();
+        }
+        detenerAnimacionesAudio();
+        statusText.innerText = "Sistema Listo. Selecciona una sección.";
+    }
+
+    function iniciarAnimacionesAudio() {
+        avatarRing.classList.add('active');
+        eqContainer.classList.add('active');
+    }
+
+    function detenerAnimacionesAudio() {
+        avatarRing.classList.remove('active');
+        eqContainer.classList.remove('active');
+    }
+
+    // Asegurar que el audio se detenga si la pestaña se cierra o refresca
+    window.addEventListener("beforeunload", () => {
+        synth.cancel();
+    });
+
+</script>
+</body>
+</html>
